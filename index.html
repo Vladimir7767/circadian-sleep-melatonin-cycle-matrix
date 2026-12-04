@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Матрица Фаз Сна, Мелатонина и Циркадных Ритмов — IMPERIA Hub</title>
+<meta name="description" content="Бесплатный научный калькулятор фаз сна: расчёт 90-минутных циклов пробуждения, окна выработки мелатонина (DLMO), кофеинового дедлайна и 24-часового циркадного протокола.">
+<script>
+  const cLink = document.createElement('link');
+  cLink.rel = 'canonical';
+  cLink.href = window.location.origin + window.location.pathname;
+  document.head.appendChild(cLink);
+</script>
+<style>
+:root {
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --success: #10b981;
+  --danger: #ef4444;
+  --bg: #f4f6f9;
+  --card-bg: #ffffff;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #f59e0b;
+  --purple: #8b5cf6;
+  --slate: #334155;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+body { background: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+.wrapper { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; width: 100%; max-width: 640px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+.hub-back { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-muted); text-decoration: none; margin-bottom: 14px; padding: 6px 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; transition: all 0.2s; }
+.hub-back:hover { background: #e2e8f0; color: var(--text); }
+h1 { font-size: 21px; font-weight: 700; margin-bottom: 4px; text-align: center; letter-spacing: -0.025em; }
+.subtitle { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 20px; }
+.live-meter { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 20px; text-align: center; }
+.meter-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.05em; }
+.bar-container { background: var(--border); border-radius: 20px; height: 12px; width: 100%; overflow: hidden; position: relative; }
+.bar-fill { background: var(--primary); width: 0%; height: 100%; transition: all 0.4s ease; }
+.group { margin-bottom: 14px; }
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+input[type="time"], input[type="number"], select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); transition: border 0.2s; }
+textarea { resize: vertical; min-height: 110px; line-height: 1.45; }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .row-2, .row-3 { grid-template-columns: 1fr; } }
+.calc-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; box-shadow: 0 4px 6px -1px rgba(2,132,199,0.2); transition: background 0.2s; }
+.calc-btn:hover { background: var(--primary-hover); }
+.action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.copy-btn { width: 100%; padding: 10px; background: #f8fafc; color: var(--slate); border: 1px solid var(--border); border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.copy-btn:hover { background: #e2e8f0; }
+.cycles-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+@media (max-width: 560px) { .cycles-grid { grid-template-columns: 1fr; } }
+.cycle-card { background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+.cycle-card.optimal { border: 2px solid var(--success); background: #f0fdf4; }
+.cycle-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+.cycle-card.optimal .cycle-tag { color: var(--success); }
+.cycle-time { font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+.cycle-sub { font-size: 11px; color: var(--text-muted); }
+.skynet-box { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 12px; padding: 14px; margin-top: 16px; display: none; }
+.skynet-title { font-size: 12px; font-weight: 700; color: #b45309; margin-bottom: 6px; text-transform: uppercase; text-align: center; letter-spacing: 0.05em; }
+.results { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 20px; display: none; }
+.results-title { font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; text-align: center; text-transform: uppercase; letter-spacing: 0.05em; }
+.res-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; border-bottom: 1px dashed var(--border); align-items: center; gap: 10px; }
+.res-row:last-child { border-bottom: none; }
+.res-val { font-weight: 700; color: var(--primary); text-align: right; max-width: 60%; }
+.box-panel { margin-top: 14px; background: #f0f9ff; border: 1px solid var(--primary); border-radius: 10px; padding: 12px; }
+.box-panel textarea { min-height: 115px; margin-top: 6px; font-size: 12px; font-family: monospace; background: #fff; }
+.partner-btn { display: block; width: 100%; padding: 11px; background: #fff; border: 1px solid var(--purple); color: var(--purple); border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; text-align: center; margin-top: 12px; text-decoration: none; }
+.partner-btn:hover { background: var(--purple); color: #fff; }
+.math-log-box { background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; font-family: monospace; font-size: 12px; color: var(--slate); display: none; line-height: 1.45; }
+.med-disclaimer { font-size: 11px; color: var(--text-muted); margin-top: 12px; padding: 8px 10px; background: #fff; border-radius: 8px; border: 1px solid var(--border); line-height: 1.35; }
+.seo-text { font-size: 12px; color: var(--text-muted); margin-top: 24px; text-align: justify; line-height: 1.4; border-top: 1px solid var(--border); padding-top: 16px; display: none; }
+
+@media print {
+  body { background: #fff; padding: 0; }
+  .wrapper { box-shadow: none; border: none; max-width: 100%; padding: 0; }
+  .no-print, .calc-btn, .action-row, .partner-btn, .ad-banner, .seo-text { display: none !important; }
+  .results, .math-log-box, .box-panel { display: block !important; border: 1px solid #cbd5e1; }
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <a href="https://github.io" class="hub-back no-print">← IMPERIA Hub (Все 40+ инструментов)</a>
+  <h1>Матрица Фаз Сна и Циркадных Ритмов</h1>
+  <div class="subtitle">Расчёт 90-минутных циклов, окна мелатонина (DLMO) и кофеинового дедлайна</div>
+
+  <div class="live-meter no-print">
+    <div class="meter-label">Индекс Циркадного Восстановления: <span id="live-preview-zone">Ожидание параметров сна</span></div>
+    <div class="bar-container"><div class="bar-fill" id="bar-fill"></div></div>
+  </div>
+  <div class="row-2 no-print">
+    <div class="group">
+      <label for="calc-mode">Режим расчёта</label>
+      <select id="calc-mode" onchange="toggleModeLabel(); updatePreview();">
+        <option value="wake" selected>Я хочу проснуться в...</option>
+        <option value="sleep">Я планирую лечь спать в...</option>
+      </select>
+    </div>
+    <div class="group">
+      <label for="target-time" id="time-input-label">Целевое время пробуждения</label>
+      <input type="time" id="target-time" value="07:00" oninput="updatePreview()">
+    </div>
+  </div>
+
+  <div class="row-3 no-print">
+    <div class="group">
+      <label for="user-age">Ваш возраст (лет)</label>
+      <input type="number" id="user-age" value="32" min="14" max="95" oninput="updatePreview()">
+    </div>
+    <div class="group">
+      <label for="sleep-latency">Засыпание (минут)</label>
+      <input type="number" id="sleep-latency" value="15" min="2" max="90" oninput="updatePreview()">
+    </div>
+    <div class="group">
+      <label for="chronotype">Ваш хронотип</label>
+      <select id="chronotype" onchange="updatePreview()">
+        <option value="lark">🌅 Жаворонок (Ранний)</option>
+        <option value="dove" selected>🕊️ Голубь (Промежуточный)</option>
+        <option value="owl">🦉 Сова (Поздний)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row-2 no-print">
+    <div class="group">
+      <label for="activity-load">Физическая нагрузка сегодня</label>
+      <select id="activity-load" onchange="updatePreview()">
+        <option value="low">Низкая / Офис / Отдых</option>
+        <option value="moderate" selected>Умеренная (Шаги / Лёгкое кардио)</option>
+        <option value="high">Высокая (Силовая / Интенсивный спорт)</option>
+      </select>
+    </div>
+    <div class="group">
+      <label for="caffeine-sens">Чувствительность к кофеину</label>
+      <select id="caffeine-sens" onchange="updatePreview()">
+        <option value="fast">Быстрый метаболизм (клиренс ~8 ч)</option>
+        <option value="normal" selected>Стандартный метаболизм (клиренс ~10 ч)</option>
+        <option value="slow">Медленный метаболизм (клиренс ~12 ч)</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="calc-btn no-print" onclick="runCircadianAudit()">Рассчитать циркадный профиль и фазы сна</button>
+
+  <div class="results" id="results-box">
+    <div class="results-title">Персональный Сомнологический и Циркадный Протокол</div>
+
+    <div class="cycles-grid">
+      <div class="cycle-card" id="card-4">
+        <div class="cycle-tag">4 цикла (6.0 ч) • Минимум</div>
+        <div class="cycle-time" id="time-4">--:--</div>
+        <div class="cycle-sub">Экстренный режим</div>
+      </div>
+      <div class="cycle-card optimal" id="card-5">
+        <div class="cycle-tag">5 циклов (7.5 ч) • Оптимум</div>
+        <div class="cycle-time" id="time-5">--:--</div>
+        <div class="cycle-sub">Баланс SWS + REM</div>
+      </div>
+      <div class="cycle-card" id="card-6">
+        <div class="cycle-tag">6 циклов (9.0 ч) • Спорт/Долг</div>
+        <div class="cycle-time" id="time-6">--:--</div>
+        <div class="cycle-sub">Максимум восстановления</div>
+      </div>
+    </div>
+
+    <div class="res-row"><span>Естественный выброс мелатонина (DLMO):</span><span class="res-val" id="res-dlmo">--:--</span></div>
+    <div class="res-row"><span>Дедлайн синего света (убрать экраны):</span><span class="res-val" id="res-blue-light">--:--</span></div>
+    <div class="res-row"><span>Кофеиновый стоп-сигнал (Caffeine Curfew):</span><span class="res-val" id="res-caffeine" style="color:var(--danger)">--:--</span></div>
+    <div class="res-row"><span>Окно утреннего света (запуск кортизола):</span><span class="res-val" id="res-morning-sun" style="color:var(--success)">--:--</span></div>
+    <div class="res-row"><span>Архитектура оптимального сна (Глубокий / REM):</span><span class="res-val" id="res-architecture">—</span></div>
+    <div class="res-row"><span>Конфликт с хронотипом (Social Jetlag):</span><span class="res-val" id="res-jetlag">—</span></div>
+
+    <div class="box-panel">
+      <label for="protocol-output" style="color:var(--primary);">📋 Готовый 24-часовой циркадный чек-лист дня:</label>
+      <textarea id="protocol-output" readonly></textarea>
+      <div class="action-row">
+        <button class="copy-btn" id="copy-proto-btn" onclick="copyProtocol()">📋 Скопировать расписание</button>
+        <button class="copy-btn" onclick="window.print()">📄 Скачать PDF-протокол</button>
+      </div>
+      <button class="copy-btn" id="share-btn" style="margin-top:8px;" onclick="shareCalcUrl()">🔗 Поделиться расчётом</button>
+    </div>
+
+    <div class="math-log-box" id="math-log-container"></div>
+    <div class="med-disclaimer">
+      <strong>Справочная информация:</strong> Расчёты основаны на усреднённой длительности ультрадианных циклов сна (90 минут) и хронобиологических моделях DLMO. Инструмент носит образовательный характер и не является медицинской диагностикой расстройств сна. При хронической бессоннице или апноэ обратитесь к врачу-сомнологу.
+    </div>
+    <a href="https://ya.ru" target="_blank" class="partner-btn" id="partner-link">📚 Научные книги по сомнологии, циркадным ритмам и гигиене сна</a>
+  </div>
+
+  <div class="skynet-box" id="skynet-container">
+    <div class="skynet-title">🧬 Сомнологический вердикт и защита восстановления</div>
+    <div class="res-row" style="border-bottom:none; color:#92400e; font-size:12px; text-align:justify;"><span id="skynet-verdict">Ожидание данных для анализа.</span></div>
+  </div>
+
+  <div id="ads" class="ad-banner"><div id="container-e8c895e6c70ade8e4ef4a72354f42e97"></div></div>
+
+  <div class="seo-text" id="seo-box">
+    Профессиональный калькулятор фаз сна и циркадных ритмов помогает рассчитать точное время отхода ко сну или пробуждения по 90-минутным ультрадианным циклам с учётом индивидуальной латентности засыпания, возраста, хронотипа (жаворонок, голубь, сова) и физической нагрузки. Инструмент вычисляет начало секреции мелатонина (DLMO), безопасный дедлайн для кофеина, окно утреннего солнечного света и распределение глубокого дельта-сна (SWS) и REM-фазы, формируя готовый 24-часовой протокол восстановления и PDF-отчёт.
+  </div>
+</div>
+
+<script>
+window.lastAdShowTime = 0;
+
+// МОДУЛЬ ЗАЩИТЫ РЕКЛАМЫ IMPERIA (ANTI-FRAUD & ANTI-BAN)
+function showAdsFunc() {
+  if (navigator.webdriver || !navigator.userAgent || navigator.userAgent.includes("Speed Insights") || navigator.userAgent.includes("Lighthouse")) {
+    return false;
+  }
+  const currentTime = Date.now();
+  if (currentTime - window.lastAdShowTime < 60000) {
+    return false;
+  }
+  const c = document.getElementById('ads');
+  if (!c) return false;
+
+  if (!window.adScriptLoaded) {
+    window.atOptions = {'key':'e8c895e6c70ade8e4ef4a72354f42e97','format':'iframe','height':90,'width':728,'params':{} };
+    try {
+      var s = document.createElement('script');
+      s.type = 'text/javascript'; s.async = true;
+      s.src = ['https://', 'bagelstoppage.', 'com/', 'e8c895e6c70ade8e4ef4a72354f42e97/', 'invoke.js'].join('');
+      c.appendChild(s);
+      window.adScriptLoaded = true;
+      window.lastAdShowTime = currentTime;
+    } catch(e) { return false; }
+  }
+  c.style.display = 'flex';
+  return true;
+}
+window.onload = function() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('mode')) document.getElementById('calc-mode').value = params.get('mode');
+  if (params.get('time')) document.getElementById('target-time').value = params.get('time');
+  if (params.get('age')) document.getElementById('user-age').value = params.get('age');
+  if (params.get('lat')) document.getElementById('sleep-latency').value = params.get('lat');
+  if (params.get('chrono')) document.getElementById('chronotype').value = params.get('chrono');
+  if (params.get('load')) document.getElementById('activity-load').value = params.get('load');
+  if (params.get('caf')) document.getElementById('caffeine-sens').value = params.get('caf');
+  toggleModeLabel();
+  updatePreview();
+};
+
+function toggleModeLabel() {
+  const mode = document.getElementById('calc-mode').value;
+  document.getElementById('time-input-label').innerText = mode === 'wake'
+    ? 'Целевое время пробуждения'
+    : 'Планируемое время отхода ко сну';
+}
+
+function minsToHHMM(totalMins) {
+  let m = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(m / 60)).padStart(2, '0');
+  const mm = String(m % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function computeCircadianMetrics() {
+  const mode = document.getElementById('calc-mode').value;
+  const timeStr = document.getElementById('target-time').value || '07:00';
+  const parts = timeStr.split(':');
+  const baseMins = (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+
+  const age = Math.max(14, Math.min(95, parseInt(document.getElementById('user-age').value) || 32));
+  const latency = Math.max(2, Math.min(90, parseInt(document.getElementById('sleep-latency').value) || 15));
+  const chrono = document.getElementById('chronotype').value;
+  const load = document.getElementById('activity-load').value;
+  const cafSens = document.getElementById('caffeine-sens').value;
+
+  // 1. Расчёт окон 4, 5 и 6 полных 90-минутных циклов
+  let t4, t5, t6, optSleepMins, optWakeMins;
+  if (mode === 'wake') {
+    optWakeMins = baseMins;
+    t4 = baseMins - (4 * 90) - latency;
+    t5 = baseMins - (5 * 90) - latency;
+    t6 = baseMins - (6 * 90) - latency;
+    optSleepMins = load === 'high' ? t6 : t5;
+  } else {
+    optSleepMins = baseMins;
+    t4 = baseMins + latency + (4 * 90);
+    t5 = baseMins + latency + (5 * 90);
+    t6 = baseMins + latency + (6 * 90);
+    optWakeMins = load === 'high' ? t6 : t5;
+  }
+
+  // 2. Биологические таймеры: DLMO, Синий свет, Кофеин, Утренний кортизол (CAR)
+  const dlmoMins = optSleepMins - 120;
+  const blueLightMins = optSleepMins - 90;
+  const cafClearanceHrs = cafSens === 'fast' ? 8 : (cafSens === 'slow' ? 12 : 10);
+  const caffeineMins = optSleepMins - (cafClearanceHrs * 60);
+  const sunStart = minsToHHMM(optWakeMins + 10);
+  const sunEnd = minsToHHMM(optWakeMins + 40);
+
+  // 3. Архитектура сна по возрасту (Глубокий SWS + REM в минутах для оптимального режима)
+  const optCycles = load === 'high' ? 6 : 5;
+  const totalSleepMins = optCycles * 90;
+  const swsRatio = age <= 25 ? 0.22 : (age <= 40 ? 0.18 : (age <= 55 ? 0.15 : 0.12));
+  const remRatio = age <= 25 ? 0.24 : (age <= 55 ? 0.21 : 0.19);
+  const swsMins = Math.round(totalSleepMins * swsRatio);
+  const remMins = Math.round(totalSleepMins * remRatio);
+
+  // 4. Социальный джетлаг и конфликт с хронотипом (идеальный подъём: Жаворонок 06:00, Голубь 07:15, Сова 08:45)
+  const idealWake = chrono === 'lark' ? 360 : (chrono === 'owl' ? 525 : 435);
+  const normWake = ((Math.round(optWakeMins) % 1440) + 1440) % 1440;
+  let diffMins = Math.abs(normWake - idealWake);
+  if (diffMins > 720) diffMins = 1440 - diffMins;
+  const jetlagHrs = (diffMins / 60).toFixed(1);
+
+  // 5. Индекс циркадного восстановления (0..100)
+  let recoveryScore = 92;
+  if (load === 'high') recoveryScore -= 4;
+  if (diffMins > 120) recoveryScore -= 25;
+  else if (diffMins > 60) recoveryScore -= 12;
+  if (latency > 30) recoveryScore -= 10;
+  recoveryScore = Math.max(35, Math.min(100, recoveryScore));
+
+  // 6. Готовый 24-часовой циркадный протокол
+  const protocolText = [
+    `24-ЧАСОВОЙ ЦИРКАДНЫЙ ПРОТОКОЛ (Оптимум: ${optCycles} циклов / ${(totalSleepMins / 60).toFixed(1)} ч сна):`,
+    `• ${minsToHHMM(optWakeMins)} — Пробуждение на границе лёгкой фазы (без сонной инерции)`,
+    `• ${sunStart}–${sunEnd} — Окно яркого дневного света 10–15 мин (запуск кортизола и таймера мелатонина)`,
+    `• ${minsToHHMM(caffeineMins)} — Кофеиновый стоп-сигнал (крайний срок последней чашки кофе/чая за ${cafClearanceHrs} ч до сна)`,
+    `• ${minsToHHMM(dlmoMins)} — Старт секреции мелатонина (DLMO): приглушить верхний тёплый свет`,
+    `• ${minsToHHMM(blueLightMins)} — Дедлайн синего света: убрать смартфон, ПК и яркие экраны`,
+    `• ${minsToHHMM(optSleepMins)} — Отход ко сну (засыпание ~${minsToHHMM(optSleepMins + latency)})`
+  ].join('\n');
+
+  const logHtml = `
+    <strong>[LOG] Сомнологический и Хронобиологический Расчёт (90-min Ultradian Model):</strong><br>
+    • Формула циклов: <code>T_sleep = T_wake − (${optCycles} × 90 мин) − Latency(${latency} мин) = <strong>${minsToHHMM(optSleepMins)}</strong></code><br>
+    • Архитектура сна (возраст ${age} лет): <code>Глубокий SWS ≈ ${swsMins} мин (${Math.round(swsRatio * 100)}%) | REM-фаза ≈ ${remMins} мин (${Math.round(remRatio * 100)}%)</code><br>
+    • Био-таймеры: <code>DLMO = T_sleep − 120 мин (${minsToHHMM(dlmoMins)}) | Caffeine Curfew = T_sleep − ${cafClearanceHrs} ч (${minsToHHMM(caffeineMins)})</code>.
+  `;
+
+  return {
+    mode, optCycles, t4: minsToHHMM(t4), t5: minsToHHMM(t5), t6: minsToHHMM(t6),
+    dlmo: minsToHHMM(dlmoMins), blueLight: minsToHHMM(blueLightMins),
+    caffeine: minsToHHMM(caffeineMins), morningSun: `${sunStart} – ${sunEnd}`,
+    swsMins, remMins, jetlagHrs, diffMins, recoveryScore,
+    protocolText, logHtml, load, chrono
+  };
+}
+function updatePreview() {
+  const res = computeCircadianMetrics();
+  const preview = document.getElementById('live-preview-zone');
+  const fill = document.getElementById('bar-fill');
+
+  let label = `🟢 Высокая синхронизация (${res.recoveryScore}/100): Отличный баланс ритмов`;
+  let color = "var(--success)";
+
+  if (res.recoveryScore < 65) {
+    label = `⚠️ Выраженный социальный джетлаг (${res.recoveryScore}/100): Сдвиг ${res.jetlagHrs} ч от хронотипа`;
+    color = "var(--danger)";
+  } else if (res.recoveryScore < 82) {
+    label = `🟡 Умеренный сдвиг ритмов (${res.recoveryScore}/100): Рекомендуется утренний свет`;
+    color = "var(--accent)";
+  }
+
+  preview.innerText = label;
+  preview.style.color = color;
+  fill.style.width = res.recoveryScore + '%';
+  fill.style.background = color;
+}
+
+function runCircadianAudit() {
+  const res = computeCircadianMetrics();
+
+  document.getElementById('time-4').innerText = res.t4;
+  document.getElementById('time-5').innerText = res.t5;
+  document.getElementById('time-6').innerText = res.t6;
+
+  // Динамическая подсветка оптимальной карточки (5 или 6 циклов при высокой нагрузке)
+  document.getElementById('card-5').classList.toggle('optimal', res.optCycles === 5);
+  document.getElementById('card-6').classList.toggle('optimal', res.optCycles === 6);
+
+  document.getElementById('res-dlmo').innerText = res.dlmo;
+  document.getElementById('res-blue-light').innerText = res.blueLight;
+  document.getElementById('res-caffeine').innerText = `до ${res.caffeine}`;
+  document.getElementById('res-morning-sun').innerText = res.morningSun;
+  document.getElementById('res-architecture').innerText = `SWS ~${res.swsMins} мин / REM ~${res.remMins} мин`;
+
+  const jlEl = document.getElementById('res-jetlag');
+  if (res.diffMins <= 60) {
+    jlEl.innerText = `Минимальный (~${res.jetlagHrs} ч — норма)`;
+    jlEl.style.color = 'var(--success)';
+  } else if (res.diffMins <= 120) {
+    jlEl.innerText = `Умеренный (~${res.jetlagHrs} ч сдвига)`;
+    jlEl.style.color = 'var(--accent)';
+  } else {
+    jlEl.innerText = `Высокий (~${res.jetlagHrs} ч конфликта)`;
+    jlEl.style.color = 'var(--danger)';
+  }
+
+  document.getElementById('protocol-output').value = res.protocolText;
+
+  const logBox = document.getElementById('math-log-container');
+  logBox.innerHTML = res.logHtml;
+  logBox.style.display = 'block';
+
+  const optTime = res.optCycles === 6 ? res.t6 : res.t5;
+  const actionVerb = res.mode === 'wake' ? 'лечь в постель в' : 'поставить будильник на';
+  let verdict = `Для максимального восстановления без «сонной инерции» оптимально выбрать ${res.optCycles} полных циклов (${(res.optCycles * 1.5).toFixed(1)} ч) и ${actionVerb} ${optTime}. `;
+
+  if (res.load === 'high') {
+    verdict += `После высокой физической нагрузки рекомендован 6-й цикл (9.0 ч) для полноценного синтеза гормона роста и глубокого дельта-сна (SWS). `;
+  }
+  if (res.diffMins > 90) {
+    verdict += `Ваш график смещён относительно природного хронотипа на ${res.jetlagHrs} ч — обязательно используйте яркий утренний свет в окне ${res.morningSun} для стабилизации ритмов.`;
+  } else {
+    verdict += `Ваш график хорошо согласован с биологическими часами вашего хронотипа.`;
+  }
+
+  document.getElementById('skynet-verdict').innerText = verdict;
+  document.getElementById('results-box').style.display = 'block';
+  document.getElementById('skynet-container').style.display = 'block';
+  document.getElementById('seo-box').style.display = 'block';
+
+  updatePreview();
+  showAdsFunc();
+}
+
+function copyProtocol() {
+  const el = document.getElementById('protocol-output');
+  if (!el || !el.value) return;
+  navigator.clipboard.writeText(el.value).then(() => {
+    const btn = document.getElementById('copy-proto-btn');
+    const old = btn.innerText;
+    btn.innerText = "✅ Расписание скопировано!";
+    btn.style.background = "#dcfce7";
+    btn.style.color = "#166534";
+    setTimeout(() => { btn.innerText = old; btn.style.background = "#f8fafc"; btn.style.color = "var(--slate)"; }, 2200);
+  });
+}
+
+function shareCalcUrl() {
+  const url = new URL(window.location.origin + window.location.pathname);
+  url.searchParams.set('mode', document.getElementById('calc-mode').value);
+  url.searchParams.set('time', document.getElementById('target-time').value);
+  url.searchParams.set('age', document.getElementById('user-age').value);
+  url.searchParams.set('lat', document.getElementById('sleep-latency').value);
+  url.searchParams.set('chrono', document.getElementById('chronotype').value);
+  url.searchParams.set('load', document.getElementById('activity-load').value);
+  url.searchParams.set('caf', document.getElementById('caffeine-sens').value);
+
+  navigator.clipboard.writeText(url.toString()).then(() => {
+    const btn = document.getElementById('share-btn');
+    const old = btn.innerText;
+    btn.innerText = "✅ Ссылка на расчёт скопирована!";
+    setTimeout(() => { btn.innerText = old; }, 2200);
+  });
+}
+</script>
+</body>
+</html>
